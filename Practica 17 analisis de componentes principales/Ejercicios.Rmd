@@ -1,0 +1,181 @@
+---
+title: "Ejercicios PCA"
+output: html_notebook
+---
+
+##18.14.1 Ejercicio 1. Interpretación conceptual
+
+Explica con tus palabras qué diferencia hay entre una carga y una puntuación. ¿Por qué las etiquetas de especie no se incluyen en la matriz 𝑋? ¿Qué implica que PC1 explique más varianza que PC2?
+
+*Respuesta:* la diferencia entre la carga es que la carga indica que tanto una variable contribuye a los PCA y la puntuacion indica donde se ubica el mapeo de las nuevas componentes
+
+Las especies no se incluyen debido a que es tu variable de respuesta y esto podria causar fuga de datos, 
+
+que PC1 explique mas varianza que PC2 indica que PC1 tiene mayor capacidad de representar las variables en su totalidad que PC2 pero no necesariamente explique buena parte de estas
+
+## 18.14.2 Ejercicio 2. PCA con Breast Cancer Wisconsin
+El conjunto de datos Breast Cancer Wisconsin contiene mediciones numéricas obtenidas de imágenes digitalizadas de muestras celulares. Cada observación corresponde a una muestra y se dispone de una etiqueta que indica si el diagnóstico es benigno o maligno.
+
+El objetivo es explorar la estructura de las variables y determinar qué información podemos obtener mediante PCA.
+
+Carga de los datos
+
+Puedes utilizar cualquiera de las siguientes alternativas:
+
+```{r}
+sk <- reticulate::import("sklearn.datasets", convert = TRUE)
+bc <- sk$load_breast_cancer()
+
+datos_bc <- as.data.frame(bc$data)
+names(datos_bc) <- bc$feature_names
+
+diagnostico <- factor(
+  bc$target,
+  levels = c(0, 1),
+  labels = c("Maligno", "Benigno")
+)
+
+# Exploración inicial
+dim(datos_bc)
+head(datos_bc)
+str(datos_bc)
+summary(datos_bc)
+table(diagnostico)
+```
+
+
+Explora las variables disponibles y determina si es conveniente estandarizarlas antes de aplicar PCA. Justifica tu decisión.
+
+```{r}
+pca_raw_r <- prcomp(datos_bc, center = TRUE, scale. = FALSE)
+
+summary(pca_raw_r)
+
+
+
+pca_r <- prcomp(datos_bc, center = TRUE, scale.=TRUE)
+summary(pca_r)
+
+```
+
+*Respuesta* Si conviene estandarizarlas ya que el PCA parece ser muy sensible a la primera componente sin estandarizar
+
+Realiza PCA y analiza la proporción de varianza explicada por las primeras componentes. ¿Cuántas componentes necesitas para explicar al menos el 90 % de la varianza?
+
+*Respuesta* Se enecesita al menos 7 componentes
+
+Construye una representación de las observaciones mediante PC1 y PC2. Utiliza los diagnósticos únicamente para identificar los grupos en la gráfica.
+
+
+```{r}
+library(factoextra)
+library(ggplot2)
+
+bc.active <- datos_bc
+res.pca <- prcomp(bc.active, scale = TRUE, center = TRUE)
+
+# 5. Generate plots
+fviz_pca_biplot(res.pca)
+
+fviz_pca_ind(res.pca,
+             geom.ind = "point",                     
+             habillage = diagnostico, 
+             addEllipses = TRUE,                     
+             ellipse.level = 0.95,             
+             palette = "jco",                         
+             repel = TRUE      
+)                   
+```
+
+
+
+
+Examina las direcciones principales e identifica las variables que más contribuyen a PC1 y PC2. ¿Qué características parecen explicar las principales diferencias entre las observaciones?
+
+*Respuesta* Todas las variables parecen apuntar a la misma direccion en la grafica de flecha
+
+Interpreta tus resultados: ¿qué tan útil es la representación bidimensional para visualizar las diferencias entre los diagnósticos? ¿Qué limitaciones tiene esta interpretación?
+
+*Respuesta* Parece no ser lo suficientemente buena ya que muchas de la direcciones se solapan entre ellas.
+
+## 18.14.3 Ejercicio 3. PCA con Decathlon
+El conjunto de datos Decathlon contiene resultados de atletas en diferentes pruebas de decatlón, incluyendo carreras, saltos y lanzamientos.
+
+A diferencia del ejercicio anterior, aquí las variables representan mediciones de desempeño deportivo. El objetivo será identificar patrones de rendimiento y explorar qué características de los atletas se relacionan con las primeras componentes principales.
+
+Carga de los datos
+
+El conjunto decathlon2 está disponible en el paquete factoextra.
+```{r}
+library(factoextra)
+
+data("decathlon2", package = "factoextra")
+
+# Exploración inicial
+dim(decathlon2)
+head(decathlon2)
+str(decathlon2)
+summary(decathlon2)
+names(decathlon2)
+
+# Selección de atletas y pruebas activas
+datos_decathlon <- decathlon2[1:23, 1:10]
+
+dim(datos_decathlon)
+head(datos_decathlon)
+```
+Actividades
+
+Examina las diez variables deportivas. ¿Qué diferencias existen entre sus unidades de medición? ¿Por qué podrían afectar los resultados de PCA?
+
+*Respuesta:* Si hay uan diferenci entre las mediciones de las variables por lo que conviene estandarizar ya que una componente carga con el 70 porciento de la varianza sin estandarizar
+
+```{r}
+pca_raw_r <- prcomp(datos_decathlon, center = TRUE, scale. = FALSE)
+
+summary(pca_raw_r)
+
+
+
+pca_r <- prcomp(datos_decathlon, center = TRUE, scale.=TRUE)
+summary(pca_r)
+```
+
+Realiza PCA y analiza la proporción de varianza explicada por las primeras componentes. ¿Cuántas componentes necesitas para explicar al menos el 90 % de la varianza?
+
+*Respuesta* Se necesita al menos 6 estandarizando
+
+Construye el círculo de correlaciones de las variables. Identifica qué pruebas deportivas presentan asociaciones positivas y cuáles muestran relaciones negativas.
+
+*Respuesta* Parece que high jump y X100 tienen asociaciones negativas
+```{r}
+library(factoextra)
+
+
+data(decathlon2)
+decathlon.active <- decathlon2[1:23, 1:10]
+res.pca <- prcomp(decathlon.active, scale = TRUE,center = TRUE)
+fviz_pca_biplot(res.pca)
+
+fviz_pca_ind(res.pca,
+             geom.ind = "point",                      
+             habillage = decathlon2$Competition[1:23], 
+             addEllipses = TRUE,                      
+             ellipse.level = 0.95,             
+             palette = "jco",                         
+             repel = TRUE      )                     
+```
+
+
+Representa a los atletas en el plano PC1–PC2. Identifica algunos atletas con puntuaciones extremas y utiliza las variables asociadas a cada componente para interpretar sus posiciones.
+
+*Respuesta* Clay, Bernand y Schoenbeck tienen un puntaje bastante alto y sus variables son pole.vault y X1500
+
+Construye un biplot e interpreta conjuntamente los resultados de los atletas y las pruebas deportivas.
+
+
+
+A partir de tus resultados, explica qué características del rendimiento deportivo parecen resumir PC1 y PC2. ¿Consideras que dos componentes son suficientes para describir adecuadamente a los atletas?
+Creo que no ya que explican el 60% de la varianza haria falta mas datos.
+
+
